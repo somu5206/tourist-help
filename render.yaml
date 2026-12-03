@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: carevoyage-frontend
+    name: tourist-help
     runtime: static
     buildCommand: npm run build:static
     staticPublishPath: ./dist
