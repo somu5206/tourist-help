@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: carevoyage
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carevoyage-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_ACCOUNT_PASSWORD
+        value: CareVoyageDemo2026!
+databases:
+  - name: carevoyage-db
+    plan: free
+    databaseName: carevoyage
+    user: carevoyage
