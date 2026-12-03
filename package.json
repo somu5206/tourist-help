@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js"
+    "build:static": "node scripts/build-static.js",
+    "check": "node --check server.js && node --check scripts/build-static.js"
   },
   "engines": {
     "node": ">=20"

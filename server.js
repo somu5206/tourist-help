@@ -15,6 +15,9 @@ const app = express();
 const port = Number(process.env.PORT) || 3000;
 const isProduction = process.env.NODE_ENV === "production";
 const jwtSecret = process.env.JWT_SECRET;
+const frontendOrigins = new Set(
+  (process.env.FRONTEND_URL || "").split(",").map(origin => origin.trim()).filter(Boolean)
+);
 const cookieName = "carevoyage_session";
 const tokenLifetimeMs = 8 * 60 * 60 * 1000;
 let server;
@@ -45,6 +48,18 @@ const sampleDoctors = [
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
+app.use((req, res, next) => {
+  const origin = req.get("Origin");
+  if (!origin || !frontendOrigins.has(origin)) return next();
+
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Access-Control-Allow-Credentials", "true");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.vary("Origin");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -94,7 +109,7 @@ function setSessionCookie(res, user) {
   res.cookie(cookieName, token, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: "lax",
+    sameSite: isProduction ? "none" : "lax",
     path: "/",
     maxAge: tokenLifetimeMs
   });

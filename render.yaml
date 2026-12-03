@@ -17,6 +17,17 @@ services:
         generateValue: true
       - key: DEMO_ACCOUNT_PASSWORD
         value: CareVoyageDemo2026!
+  - type: web
+    name: carevoyage-frontend
+    runtime: static
+    buildCommand: npm run build:static
+    staticPublishPath: ./dist
+    envVars:
+      - key: API_BASE_URL
+        fromService:
+          type: web
+          name: carevoyage
+          envVarKey: RENDER_EXTERNAL_URL
 databases:
   - name: carevoyage-db
     plan: free

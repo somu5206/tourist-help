@@ -1,15 +1,15 @@
 # CareVoyage demo
 
-This repository is a small Node.js/Express app. Render must run it as a **Web Service**, not as a Static Site. The previous “Not Found” page is what Render shows when it is serving a static site or when no `/` route is configured; `server.js` now serves `idext.html` at `/` and provides the app's API.
+This repository deploys the frontend as a Render **Static Site** and keeps the Express API and PostgreSQL database in separate Render services. The static frontend cannot run the API itself.
 
 ## Deploy on Render
 
 1. Push this repository, including `render.yaml`, to GitHub.
-2. In Render, choose **New → Blueprint**, select the repository, and apply the Blueprint. Do not create a Static Site. This creates a new Web Service with its own URL; the old Static Site URL will continue showing its old deployment until you replace or remove that service.
-3. The Blueprint creates a Node web service and PostgreSQL database. The service runs `npm install` and `npm start`; database tables and sample clinicians/demo account are initialized on startup.
-4. Open the Render service's `onrender.com` URL. Check `/api/health`; it should return `{"status":"ok"}`. If it does not, inspect the service logs for database startup errors.
+2. In Render, choose **New → Blueprint**, select the repository, and apply the Blueprint. It creates the Node.js API Web Service, PostgreSQL database, and static frontend.
+3. After the first deployment, open the static frontend service's **URL**. In the API Web Service, open **Environment** and add `FRONTEND_URL` with the exact static-site origin, for example `https://carevoyage-frontend.onrender.com` (no trailing slash). Save and redeploy the API service. This origin is required for secure cross-origin API and sign-in cookie requests.
+4. Check `https://<API-service>.onrender.com/api/health`; it should return `{"status":"ok"}`. The static-site build gets the API URL from the Blueprint automatically.
 
-The free web service can spin down while idle, so its first request may take about a minute. Render's free PostgreSQL databases expire after 30 days; change the database `plan` in `render.yaml` to a paid plan for data that must persist. This app stores only demo appointments; do not use it for patient records or real care.
+The free API Web Service can spin down while idle, so its first request may take about a minute. Render's free PostgreSQL databases expire after 30 days; change the database `plan` in `render.yaml` to a paid plan for data that must persist. This app stores only demo appointments; do not use it for patient records or real care.
 
 ## Demo account
 
