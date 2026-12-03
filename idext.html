@@ -652,7 +652,7 @@
           ? (currentUser ? `Sign out ${currentUser.name}` : "Sign in or join")
           : "Demo mode; sign-in is unavailable");
       }
-      function renderDoctors(query = "") {
+      function renderDoctors(query = "", showAll = false) {
         activeSearch = query.trim().toLowerCase();
         let matches = doctors;
         if (activeSearch) {
@@ -675,7 +675,8 @@
           doctorGrid.innerHTML = '<div class="empty-state" style="display:block">No matching demo clinicians. Try “skin”, “heart”, “eye”, or a city such as “Chennai”.</div>';
           return;
         }
-        doctorGrid.innerHTML = matches.slice(0, 3).map(doctor => `
+        const visibleDoctors = activeSearch || showAll ? matches : matches.slice(0, 3);
+        doctorGrid.innerHTML = visibleDoctors.map(doctor => `
           <article class="doctor-card">
             <div class="doctor-top">
               <div class="doctor-avatar"><img src="${escapeHtml(doctor.image)}" alt="" loading="lazy"></div>
@@ -758,7 +759,7 @@
       document.getElementById("showAllDoctors").addEventListener("click", event => {
         event.preventDefault();
         document.getElementById("mainSearch").value = "";
-        renderDoctors();
+        renderDoctors("", true);
       });
       doctorGrid.addEventListener("click", event => {
         const bookButton = event.target.closest("[data-book]");
@@ -950,7 +951,7 @@
           renderDoctors(activeSearch);
         } catch (error) {
           console.error("Could not load clinicians from the backend.", error);
-          showToast("Backend is unavailable. Check that the Render service and database are running.");
+          showToast("Backend is unavailable. Check that the API server and database are running.");
         }
         try {
           const result = await apiRequest("/api/auth/me");
