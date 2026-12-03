@@ -1,41 +1,39 @@
 # CareVoyage demo
 
-This repository deploys the frontend as a Render **Static Site** and keeps the Express API and PostgreSQL database in separate Render services. The static frontend cannot run the API itself.
+This project can be deployed as a Render **Static Site** without a paid backend service. The static deployment is a browse-only demo: doctor search and sample previews work, while sign-in and appointment booking are unavailable. The Express backend source remains in `server.js`, but the Render Blueprint does not deploy it.
 
 ## Deploy on Render
 
 1. Push this repository, including `render.yaml`, to GitHub.
-2. In Render, choose **New → Blueprint**, select the repository, and apply the Blueprint. It creates the Node.js API Web Service, PostgreSQL database, and static frontend.
-3. After the first deployment, open the static frontend service's **URL**. In the API Web Service, open **Environment** and add `FRONTEND_URL` with the exact static-site origin, for example `https://carevoyage-frontend.onrender.com` (no trailing slash). Save and redeploy the API service. This origin is required for secure cross-origin API and sign-in cookie requests.
-4. Check `https://<API-service>.onrender.com/api/health`; it should return `{"status":"ok"}`. The static-site build gets the API URL from the Blueprint automatically.
+2. In Render, choose **New → Blueprint**, select the repository, and apply the Blueprint. It creates only the static frontend; the build command is `npm run build:static` and the publish directory is `dist`.
+3. Open the Static Site URL. No backend URL, database, or API environment variables are needed.
 
-The free API Web Service can spin down while idle, so its first request may take about a minute. Render's free PostgreSQL databases expire after 30 days; change the database `plan` in `render.yaml` to a paid plan for data that must persist. This app stores only demo appointments; do not use it for patient records or real care.
+The backend source is retained for local development or a future backend host. Running it locally requires Node.js 20+ and a reachable PostgreSQL database; the public static site will not connect to a locally running backend.
 
-## Demo account
+## Backend demo account
 
 - Email: `demo.patient@carevoyage.test`
 - Password: `CareVoyageDemo2026!`
 
-The demo password is deliberately public and is for the sample patient account only. The seeded account must never be given access to real patient, provider, payment, or administrative data. Change `DEMO_ACCOUNT_PASSWORD` in `render.yaml` before deploying if you want a different demo password; the server hashes it before storing it.
+These credentials apply only when running the backend. The public static deployment has no sign-in feature.
 
-The sign-in dialog also lets you create a patient demo account. Passwords are hashed with bcrypt; the session is an HTTP-only cookie. Account email addresses and sample bookings are stored in PostgreSQL and can be viewed only by that signed-in account. Use fictional details only. Clinician listings and hospital information remain sample data.
+When the backend is running, the sign-in dialog lets you create a patient demo account. Passwords are hashed with bcrypt and sessions use an HTTP-only cookie. Use fictional details only; clinician listings and hospital information remain sample data.
 
 ## Run locally
 
 Requirements: Node.js 20+ and a reachable PostgreSQL database.
 
 ```powershell
-npm install
-Copy-Item .env.example .env
+npm.cmd install
 ```
 
-Edit `.env` and set `DATABASE_URL` to your PostgreSQL connection string and `JWT_SECRET` to a random value of at least 32 characters. Then run:
+Create a `.env` file with `DATABASE_URL` set to your PostgreSQL connection string and `JWT_SECRET` set to a random value of at least 32 characters. Then run:
 
 ```powershell
-npm start
+npm.cmd start
 ```
 
-Open `http://localhost:3000`. To verify the server syntax, run `npm run check`.
+Open `http://localhost:3000`. To verify the server syntax, run `npm.cmd run check`.
 
 ## API included
 
@@ -43,5 +41,7 @@ Open `http://localhost:3000`. To verify the server syntax, run `npm run check`.
 - `GET /api/doctors` — reads seeded sample clinicians from PostgreSQL.
 - `POST /api/auth/login`, `POST /api/auth/register`, `GET /api/auth/me`, `POST /api/auth/logout` — patient accounts and HTTP-only cookie sessions.
 - `GET /api/appointments`, `POST /api/appointments` — authenticated patient's demo booking history and booking creation.
+
+These routes are available only when `server.js` is running; Render's static deployment does not host them.
 
 Payment collection, live video, medical-record storage, clinician credential verification, and real provider/hospital data are not implemented. Do not enter real health information or use this demo to make medical decisions.

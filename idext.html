@@ -483,7 +483,7 @@
 
     <section class="section" id="dashboard">
       <div class="wrap">
-        <div class="section-head"><div><div class="eyebrow">One connected experience</div><h2>Simple tools for every care journey.</h2><p>Sign in to save demo appointments to PostgreSQL. Other role dashboards are previews.</p></div></div>
+        <div class="section-head"><div><div class="eyebrow">One connected experience</div><h2>Simple tools for every care journey.</h2><p>Explore sample clinician listings and demo dashboards. Account and booking features require a backend.</p></div></div>
         <div class="dashboard-box">
           <div class="dashboard-tabs" role="tablist" aria-label="Demo dashboard roles">
             <button class="tab-button active" role="tab" aria-selected="true" data-role="patient">Patient</button>
@@ -582,7 +582,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script>window.CAREVOYAGE_API_BASE_URL = "";</script>
+  <script>window.CAREVOYAGE_API_BASE_URL = ""; window.CAREVOYAGE_API_ENABLED = true;</script>
   <script>
     (() => {
       "use strict";
@@ -616,6 +616,7 @@
       let currentUser = null;
       let authMode = "login";
       const apiBaseUrl = (window.CAREVOYAGE_API_BASE_URL || "").replace(/\/+$/, "");
+      const backendEnabled = window.CAREVOYAGE_API_ENABLED;
       const icon = {
         check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>',
         pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/></svg>',
@@ -637,8 +638,8 @@
         const response = await fetch(`${apiBaseUrl}${url}`, { ...options, headers, credentials: "include" });
         if (response.status !== 204 && !response.headers.get("content-type")?.includes("application/json")) {
           throw new Error(response.ok
-            ? "The backend returned an unexpected response. Check that the Node Web Service is deployed."
-            : `Backend returned HTTP ${response.status}. Check that the Render API Web Service is running.`);
+            ? "The backend returned an unexpected response. Check that the API server is running."
+            : `Backend returned HTTP ${response.status}. Check that the API server is running.`);
         }
         const data = response.status === 204 ? {} : await response.json();
         if (!response.ok) throw new Error(data.error || "The server could not complete this request.");
@@ -646,8 +647,10 @@
       }
       function updateAccountButton() {
         const button = document.getElementById("accountButton");
-        button.textContent = currentUser ? `${currentUser.name} · Sign out` : "Sign in / Join";
-        button.setAttribute("aria-label", currentUser ? `Sign out ${currentUser.name}` : "Sign in or join");
+        button.textContent = backendEnabled ? (currentUser ? `${currentUser.name} · Sign out` : "Sign in / Join") : "Demo mode";
+        button.setAttribute("aria-label", backendEnabled
+          ? (currentUser ? `Sign out ${currentUser.name}` : "Sign in or join")
+          : "Demo mode; sign-in is unavailable");
       }
       function renderDoctors(query = "") {
         activeSearch = query.trim().toLowerCase();
@@ -692,8 +695,14 @@
           button.setAttribute("aria-selected", String(selected));
         });
         let items = content.items;
+        let stats = content.stats;
         let hasAppointments = false;
-        if (role === "patient" && !currentUser) {
+        if (!backendEnabled) {
+          if (role === "patient") {
+            stats = [["—", "Bookings unavailable"], [String(doctors.length), "Sample clinicians"], ["Static", "Demo mode"]];
+          }
+          items = [["Static demo only", "Sign-in and booking require a hosted backend."]];
+        } else if (role === "patient" && !currentUser) {
           items = [["Sign in to view bookings", "Demo appointments are private to your account."]];
         } else if (role === "patient" && currentUser) {
           try {
@@ -707,7 +716,7 @@
           }
         }
         document.getElementById("dashboardContent").innerHTML = `
-          <div class="dash-panel"><h3>${escapeHtml(content.heading)}</h3><div class="dash-stat-row">${content.stats.map(stat => `<div class="dash-stat"><b>${escapeHtml(stat[0])}</b><span>${escapeHtml(stat[1])}</span></div>`).join("")}</div></div>
+          <div class="dash-panel"><h3>${escapeHtml(content.heading)}</h3><div class="dash-stat-row">${stats.map(stat => `<div class="dash-stat"><b>${escapeHtml(stat[0])}</b><span>${escapeHtml(stat[1])}</span></div>`).join("")}</div></div>
           <div class="dash-panel"><h3>${role === "patient" && currentUser ? "Demo appointment history" : "Quick overview"}</h3><div class="appointment-list">${items.map((item,index) => `<div class="appointment-item"><div><strong>${escapeHtml(item[0])}</strong><span>${escapeHtml(item[1])}</span></div>${index === 0 && hasAppointments ? '<span class="status">Demo saved</span>' : ""}</div>`).join("")}</div></div>`;
       }
       function openDialog(id) {
@@ -754,7 +763,10 @@
       doctorGrid.addEventListener("click", event => {
         const bookButton = event.target.closest("[data-book]");
         const videoButton = event.target.closest("[data-video]");
-        if (bookButton) openBooking(bookButton.dataset.book);
+        if (bookButton) {
+          if (backendEnabled) openBooking(bookButton.dataset.book);
+          else showToast("Booking is unavailable in this static-only demo.");
+        }
         if (videoButton) {
           const doctor = doctors.find(item => item.id === videoButton.dataset.video);
           if (!doctor) return;
@@ -773,6 +785,10 @@
       }));
       document.getElementById("bookingForm").addEventListener("submit", async event => {
         event.preventDefault();
+        if (!backendEnabled) {
+          showToast("Booking is unavailable in this static-only demo.");
+          return;
+        }
         const formData = new FormData(event.currentTarget);
         const doctor = doctors.find(item => item.id === formData.get("doctor"));
         if (!doctor) {
@@ -807,6 +823,10 @@
         }
       });
       document.querySelectorAll("[data-auth]").forEach(button => button.addEventListener("click", () => {
+        if (!backendEnabled) {
+          showToast("Sign-in is unavailable in this static-only demo.");
+          return;
+        }
         if (button.dataset.auth === "doctor") {
           showToast("Provider accounts require verification and are not self-registered in this demo.");
           return;
@@ -838,6 +858,10 @@
       });
       document.getElementById("authForm").addEventListener("submit", async event => {
         event.preventDefault();
+        if (!backendEnabled) {
+          showToast("Sign-in is unavailable in this static-only demo.");
+          return;
+        }
         const message = document.getElementById("authMessage");
         const formData = new FormData(event.currentTarget);
         const registering = authMode === "register";
@@ -861,6 +885,10 @@
         }
       });
       document.getElementById("accountButton").addEventListener("click", async () => {
+        if (!backendEnabled) {
+          showToast("Sign-in and bookings need a hosted backend.");
+          return;
+        }
         if (!currentUser) {
           setAuthMode("login");
           document.getElementById("authMessage").style.display = "none";
@@ -913,7 +941,9 @@
       }));
       async function initialize() {
         renderDoctors();
+        updateAccountButton();
         await renderDashboard("patient");
+        if (!backendEnabled) return;
         try {
           const result = await apiRequest("/api/doctors");
           doctors.splice(0, doctors.length, ...result.doctors);
